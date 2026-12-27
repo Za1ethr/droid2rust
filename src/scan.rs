@@ -101,9 +101,10 @@ pub fn parse_manifest(text: &str, path: &str) -> Result<ManifestInfo> {
                         })
                         .filter_map(|a| attr(&a, "name"))
                         .collect();
+                    let scope = info.package.as_deref().or(info.namespace.as_deref());
                     info.components.push(ComponentInfo {
                         kind: kind.to_string(),
-                        name: resolve_name(&raw_name, info.package.as_deref()),
+                        name: resolve_name(&raw_name, scope),
                         exported,
                         permission,
                         actions,

@@ -106,6 +106,9 @@ pub fn build_plan_with(root: &Path, inv: &Inventory, config: &Config) -> Result<
 
     let mut files = Vec::new();
     let mut stats = PlanStats::default();
+    // `module_name` only sees the file stem, so two files with the same stem in
+    // different packages would otherwise claim the same generated module.
+    let mut used_modules: HashMap<(String, String), usize> = HashMap::new();
     for a in &analyses {
         let (classification, risk, reasons) = classify(a);
         match classification.as_str() {
@@ -123,6 +126,16 @@ pub fn build_plan_with(root: &Path, inv: &Inventory, config: &Config) -> Result<
             "android-bridge"
         };
         let crate_name = config.crate_for(&classification, default_crate);
+        let base_module = module_name(&a.path);
+        let used = used_modules
+            .entry((crate_name.clone(), base_module.clone()))
+            .or_insert(0);
+        *used += 1;
+        let suggested_module = if *used == 1 {
+            base_module
+        } else {
+            format!("{}_{}", base_module, used)
+        };
         files.push(FilePlan {
             path: a.path.clone(),
             language: a.language.clone(),
@@ -130,7 +143,7 @@ pub fn build_plan_with(root: &Path, inv: &Inventory, config: &Config) -> Result<
             risk,
             reasons,
             suggested_crate: crate_name,
-            suggested_module: module_name(&a.path),
+            suggested_module,
             android_apis: a.android_apis.clone(),
         });
     }

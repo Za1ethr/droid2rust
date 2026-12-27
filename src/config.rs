@@ -38,6 +38,8 @@ impl Config {
                     .with_context(|| format!("read config {}", p.display()))?;
                 let cfg: Config = toml::from_str(&text)
                     .with_context(|| format!("parse config {}", p.display()))?;
+                cfg.validate()
+                    .with_context(|| format!("config {}", p.display()))?;
                 Ok(cfg)
             }
         }
@@ -61,6 +63,21 @@ impl Config {
             .get(classification)
             .cloned()
             .unwrap_or_else(|| default.to_string())
+    }
+
+    /// The generated workspace only has `domain` and `android-bridge`; reject
+    /// crate_map targets that emit/status would silently send to the bridge.
+    pub fn validate(&self) -> Result<()> {
+        for (class, target) in &self.crate_map {
+            if !matches!(target.as_str(), "domain" | "android-bridge") {
+                anyhow::bail!(
+                    "crate_map.{} = {:?} is not supported; use \"domain\" or \"android-bridge\"",
+                    class,
+                    target
+                );
+            }
+        }
+        Ok(())
     }
 }
 
@@ -96,5 +113,16 @@ platform = "android-bridge"
         );
         assert_eq!(c.crate_for("platform", "x"), "android-bridge");
         assert_eq!(c.crate_for("pure", "domain"), "domain");
+    }
+
+    #[test]
+    fn rejects_unknown_target_crate() {
+        let c = Config {
+            crate_map: [("pure".to_string(), "core".to_string())]
+                .into_iter()
+                .collect(),
+            ..Default::default()
+        };
+        assert!(c.validate().is_err());
     }
 }
