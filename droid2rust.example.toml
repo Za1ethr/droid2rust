@@ -1,0 +1,13 @@
+# Copy to <android-project>/droid2rust.toml
+
+# Relative paths (file or directory prefix) skipped during scan.
+exclude = ["build/", "app/src/androidTest/"]
+
+# Extra source-type -> Rust-type mappings. Overrides built-in rules.
+[type_map]
+"android.content.Context" = "String"
+
+# Override the target crate for a classification:
+# pure / logic / ui / platform / native / unsupported
+[crate_map]
+platform = "android-bridge"

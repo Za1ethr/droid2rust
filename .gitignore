@@ -1,0 +1,4 @@
+/target
+/droid2rust-out
+*.swp
+.DS_Store
